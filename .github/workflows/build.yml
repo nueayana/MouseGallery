@@ -56,6 +56,20 @@ jobs:
           echo "Project directory: $project_dir"
           test -f "$project_dir/app/build.gradle"
 
+          # 修复旧源码 ZIP 中图标资源放错目录的问题。
+          # Android 只会从 app/src/main/res/drawable/ 读取 @drawable/ic_viewer。
+          misplaced_icon="$project_dir/app/src/main/drawable/ic_viewer.xml"
+          correct_icon="$project_dir/app/src/main/res/drawable/ic_viewer.xml"
+          if [[ -f "$misplaced_icon" ]]; then
+            mkdir -p "$(dirname "$correct_icon")"
+            mv "$misplaced_icon" "$correct_icon"
+            echo 'Fixed misplaced Android launcher icon.'
+          fi
+          if [[ ! -f "$correct_icon" ]]; then
+            echo 'ERROR: Launcher icon ic_viewer.xml is missing.'
+            exit 1
+          fi
+
       - name: Build APK
         shell: bash
         run: gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon --stacktrace
