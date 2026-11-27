@@ -70,6 +70,28 @@ jobs:
             exit 1
           fi
 
+      - name: Fix Java checked exception in image selection
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          import os
+          from pathlib import Path
+          java = Path(os.environ['PROJECT_DIR']) / 'app/src/main/java/com/example/mousegallery/MainActivity.java'
+          source = java.read_text(encoding='utf-8')
+          old = '            publish(entries,"📷 已选图片");'
+          replacement = (
+              '            try {\n'
+              '                publish(entries,"📷 已选图片");\n'
+              '            } catch (Exception e) {\n'
+              '                report("无法读取所选图片：" + e.getMessage());\n'
+              '            }'
+          )
+          if source.count(old) != 1:
+              raise SystemExit(f'Expected one publish call, found {source.count(old)}: {java}')
+          java.write_text(source.replace(old, replacement), encoding='utf-8')
+          print('Fixed checked exception in image selection.')
+          PYCODE
+
       - name: Build APK
         shell: bash
         run: gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon --stacktrace
